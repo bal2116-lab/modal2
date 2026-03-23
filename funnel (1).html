@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>노벨챗 진입 및 퍼널 플로우</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Apple SD Gothic Neo',sans-serif;background:#0d0f14;color:#fff;padding:24px 24px 36px;min-width:1100px}
+    .section{margin-bottom:20px}
+    .sec-label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#777;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+    .sec-label::after{content:'';flex:1;height:0.5px;background:#1e2330}
+    .tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+    .tag-purple{background:#1e1a3e;color:#c4beff;border:0.5px solid #3a3270}
+    .tag-blue{background:#0e1f30;color:#7dd4f8;border:0.5px solid #1a3a5a}
+    .tag-teal{background:#0e2820;color:#5ee8b0;border:0.5px solid #1a4a35}
+    .section-card{background:#161a23;border:0.5px solid #2a2f3d;border-radius:12px;overflow:hidden}
+    .card-head{padding:9px 14px;border-bottom:0.5px solid #1e2330;display:flex;align-items:center;gap:8px}
+    .card-body{padding:11px 14px}
+    .icon{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+    .ic-p{background:#1a1a3e;color:#9a93ff}
+    .ic-r{background:#0e2820;color:#4cdf9f}
+    .ic-f{background:#2e2010;color:#f7c97a}
+    .ic-adult{background:#2e1a2e;color:#f0a8de}
+    .card-title{font-size:13px;font-weight:700;color:#fff}
+    .card-sub{font-size:11px;color:#aaa;margin-top:1px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .sub-card{background:#0d0f14;border:0.5px solid #1e2330;border-radius:8px;padding:9px 11px}
+    .landing-pill{display:inline-flex;align-items:center;gap:4px;background:#0f2d1e;border:1.5px solid #2a7a50;border-radius:6px;padding:3px 9px;margin-top:5px}
+    .lp-label{font-size:10px;color:#5ee8b0;font-weight:700}
+    .lp-dest{font-size:11px;font-weight:800;color:#7fffc0}
+    .ticket-badge{display:inline-flex;align-items:center;background:#1a1a3e;border:1px solid #3a3270;border-radius:6px;padding:3px 9px;margin-top:4px;font-size:12px;font-weight:700;color:#c4beff}
+    .divider{height:0.5px;background:#1e2330;margin:7px 0}
+    .v-flow{display:flex;flex-direction:column}
+    .v-arr{text-align:center;color:#444;font-size:11px;line-height:1;padding:2px 0}
+    .step{display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:0.5px solid #1e2330}
+    .step:last-child{border-bottom:none}
+    .sn{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;margin-top:2px}
+    .sn-g{background:#1a3a28;border:1px solid #2a7a50;color:#5ee8b0}
+    .sn-a{background:#2a1a08;border:1px solid #7a5020;color:#f7c97a}
+    .sn-p{background:#1e1a3e;border:1px solid #3a3270;color:#c4beff}
+    .sn-ok{background:#0e2820;border:1px solid #1a4a35;color:#5ee8b0}
+    .sn-gray{background:#1a1a1a;border:1px solid #333;color:#888}
+    .step-text{font-size:12px;color:#fff;line-height:1.55}
+    .step-text strong{color:#7fffc0;font-weight:700}
+    .escape{font-size:10px;color:#888;margin-top:2px;padding:2px 6px;background:#111520;border-left:2px solid #333;border-radius:0 4px 4px 0;line-height:1.5}
+    .escape span{color:#f7c97a}
+    .note{font-size:10px;color:#bbb;margin-top:2px;line-height:1.4}
+    .fork{background:#0d0f14;border:0.5px solid #2a2f3d;border-radius:7px;padding:7px 9px;margin-top:5px}
+    .fork-row{display:flex;align-items:flex-start;gap:7px;padding:4px 0;border-bottom:0.5px solid #1e2330}
+    .fork-row:last-child{border-bottom:none}
+    .fork-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+    .fd-purple{background:#c4beff}
+    .fd-blue{background:#7dd4f8}
+    .fd-green{background:#4cdf9f}
+    .fd-amber{background:#f7c97a}
+    .fd-gray{background:#555}
+    .fork-text{font-size:11px;color:#fff;line-height:1.5}
+    .ft-purple{color:#c4beff;font-weight:700}
+    .ft-blue{color:#7dd4f8;font-weight:700}
+    .ft-green{color:#5ee8b0;font-weight:700}
+    .ft-amber{color:#f7c97a;font-weight:700}
+    .ft-gray{color:#888}
+    .branch-block{background:#111520;border:0.5px solid #2a2f3d;border-radius:6px;padding:5px 8px;margin-top:3px}
+    .branch-row{display:flex;align-items:flex-start;gap:6px;padding:3px 0;border-bottom:0.5px solid #1e2330}
+    .branch-row:last-child{border-bottom:none}
+    .bd{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+    .bd-g{background:#4cdf9f}
+    .bd-a{background:#f7c97a}
+    .bt{font-size:11px;color:#fff;line-height:1.5}
+    .row-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .meta-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center}
+    .meta-chip{font-size:10px;color:#888;background:#111520;border:0.5px solid #2a2f3d;border-radius:4px;padding:2px 7px}
+    .push-box{background:#111520;border:1px solid #2a2f3d;border-radius:8px;padding:8px 11px;margin-top:6px}
+    .push-key{font-size:10px;color:#666;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+    .push-title-val{font-size:13px;font-weight:700;color:#f7c97a}
+    .push-body-val{font-size:12px;color:#fff;margin-top:5px;line-height:1.5}
+    .event-body{background:#111520;border:1px solid #2a2f3d;border-radius:8px;padding:9px 11px;margin-top:6px;font-size:11px;color:#ddd;line-height:1.8}
+    .event-cta{display:inline-block;margin-top:7px;font-size:11px;font-weight:700;color:#5ee8b0;border:1.5px solid #2a7a50;background:#0f2d1e;border-radius:5px;padding:3px 10px}
+    .future-note{background:#111520;border:1px solid #2a2f3d;border-radius:8px;padding:10px 14px;font-size:13px;color:#fff;line-height:1.7}
+    .section-title-bar{font-size:12px;font-weight:700;color:#aaa;margin-bottom:8px;padding-left:2px}
+  </style>
+</head>
+<body>
+
+  <!-- 1 -->
+  <div class="section">
+    <div class="sec-label">1 — 메인페이지 최초 진입 지급 정책</div>
+    <div class="section-card">
+      <div class="card-head">
+        <div class="icon ic-p">◈</div>
+        <div><div class="card-title">어떤 경로로 유입되더라도 — 노벨챗 메인페이지 최초 진입 시 지급</div></div>
+      </div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="sub-card"><div class="row-inline"><span class="tag tag-purple">플러스 회원</span><div class="ticket-badge">챗티켓 7개 지급 안내 노출</div></div></div>
+          <div class="sub-card"><div class="row-inline"><span class="tag tag-blue">비플러스 회원</span><div class="ticket-badge" style="background:#0e1f30;border-color:#1a3a5a;color:#7dd4f8;">챗티켓 2개 지급 안내 노출</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="section">
+    <div class="sec-label">2 — 퍼포먼스 마케팅 플로우</div>
+
+    <!-- 전연령 -->
+    <div class="section-title-bar">전연령 작품</div>
+    <div class="grid-3" style="margin-bottom:14px">
+
+      <!-- 비회원 -->
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-p">◈</div><div><div class="card-title">비회원</div><div class="card-sub">유입 플로우</div></div></div>
+        <div class="card-body">
+          <div class="landing-pill"><span class="lp-label">랜딩</span><span style="color:#2a7a50">→</span><span class="lp-dest">캐릭터 채팅화면</span></div>
+          <div class="divider"></div>
+          <div class="v-flow">
+            <div class="step"><div class="sn sn-g">1</div><div class="step-text"><strong>가입 모달 노출</strong><div class="escape">✕ 클릭 시 <span>캐릭터 채팅화면</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-g">2</div><div class="step-text">가입 완료 → <strong>본인인증 모달</strong><div class="note">※ 챗티켓 지급 안내 포함</div><div class="escape">이탈 시 <span>캐릭터 채팅화면</span> 복귀 · 챗티켓 지급 X</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-p">3</div><div class="step-text">인증 완료 시 챗티켓 지급
+              <div class="fork">
+                <div class="fork-row"><div class="fork-dot fd-purple"></div><div class="fork-text"><span class="ft-purple">플러스</span> — 챗티켓 7개</div></div>
+                <div class="fork-row"><div class="fork-dot fd-blue"></div><div class="fork-text"><span class="ft-blue">비플러스</span> — 챗티켓 2개</div></div>
+              </div>
+            </div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-a">4</div><div class="step-text">인증 미진행 후 채팅 입력 시<br><strong style="color:#f7c97a;">코인 충전 모달</strong></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기가입자 인증 완료 -->
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-p">◈</div><div><div class="card-title">기가입자 — 인증 완료</div><div class="card-sub">비플러스 · 플러스 공통</div></div></div>
+        <div class="card-body">
+          <div class="landing-pill"><span class="lp-label">랜딩</span><span style="color:#2a7a50">→</span><span class="lp-dest">캐릭터 채팅화면</span></div>
+          <div class="divider"></div>
+          <div class="v-flow">
+            <div class="step"><div class="sn sn-g">1</div><div class="step-text">채팅 엔터 시 <strong>로그인 모달</strong><div class="escape">✕ 클릭 시 <span>캐릭터 채팅화면</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-p">2</div><div class="step-text">로그인 시 챗티켓 지급
+              <div class="fork">
+                <div class="fork-row"><div class="fork-dot fd-purple"></div><div class="fork-text"><span class="ft-purple">플러스</span> — 챗티켓 7개 지급 모달</div></div>
+                <div class="fork-row"><div class="fork-dot fd-blue"></div><div class="fork-text"><span class="ft-blue">비플러스</span> — 챗티켓 2개 지급 모달</div></div>
+              </div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기가입자 인증 미완료 -->
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-p">◈</div><div><div class="card-title">기가입자 — 인증 미완료</div><div class="card-sub">비플러스 · 플러스 공통</div></div></div>
+        <div class="card-body">
+          <div class="landing-pill"><span class="lp-label">랜딩</span><span style="color:#2a7a50">→</span><span class="lp-dest">캐릭터 채팅화면</span></div>
+          <div class="divider"></div>
+          <div class="v-flow">
+            <div class="step"><div class="sn sn-g">1</div><div class="step-text">채팅 엔터 시 <strong>로그인 모달</strong><div class="escape">✕ 클릭 시 <span>캐릭터 채팅화면</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-g">2</div><div class="step-text">로그인 후 <strong>본인인증 모달</strong><div class="note">※ 챗티켓 지급 안내 포함</div><div class="escape">이탈 시 <span>캐릭터 채팅화면</span> 복귀 · 챗티켓 지급 X</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-p">3</div><div class="step-text">인증 완료 시 챗티켓 지급
+              <div class="fork">
+                <div class="fork-row"><div class="fork-dot fd-purple"></div><div class="fork-text"><span class="ft-purple">플러스</span> — 챗티켓 7개 지급 모달</div></div>
+                <div class="fork-row"><div class="fork-dot fd-blue"></div><div class="fork-text"><span class="ft-blue">비플러스</span> — 챗티켓 2개 지급 모달</div></div>
+              </div>
+            </div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-a">4</div><div class="step-text">인증 미진행 후 채팅 입력 시<br><strong style="color:#f7c97a;">코인 충전 모달</strong>
+              <div class="fork" style="margin-top:4px">
+                <div class="fork-row"><div class="fork-dot fd-purple"></div><div class="fork-text"><span class="ft-purple">플러스 이탈 시</span> — 챗티켓 5개 지급 모달</div></div>
+                <div class="fork-row"><div class="fork-dot fd-blue"></div><div class="fork-text"><span class="ft-blue">비플러스 이탈 시</span> — <span class="ft-gray">챗티켓 지급 X</span></div></div>
+              </div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 성인 -->
+    <div class="section-title-bar">성인 작품</div>
+    <div class="grid-4">
+
+      <!-- 비회원 -->
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-adult">◈</div><div><div class="card-title">비회원</div><div class="card-sub">유입 플로우</div></div></div>
+        <div class="card-body">
+          <div class="landing-pill" style="background:#1e1228;border-color:#5a3060;"><span class="lp-label" style="color:#f0a8de;">랜딩</span><span style="color:#5a3060">→</span><span class="lp-dest" style="color:#f0a8de;">회차 리스트</span></div>
+          <div style="font-size:10px;color:#bbb;margin-top:3px;">표지 비성인 이미지 노출</div>
+          <div class="divider"></div>
+          <div class="v-flow">
+            <div class="step"><div class="sn sn-g">1</div><div class="step-text">'더보기' 또는 '대화하기' 클릭 시<br><strong>가입 모달 노출</strong><div class="escape">✕ 클릭 시 <span>회차 리스트</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-g">2</div><div class="step-text">가입 완료 후 <strong>본인인증 모달</strong><div class="escape">이탈 시 <span>회차 리스트</span> 복귀 · 챗티켓 지급 X</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-gray" style="font-size:8px;">3</div>
+              <div class="step-text">인증 완료 후 성인 여부 분기
+                <div class="branch-block">
+                  <div class="branch-row"><div class="bd bd-g"></div><div class="bt"><strong style="color:#5ee8b0;">성인</strong> — 더보기 · 대화하기 이용 가능</div></div>
+                  <div class="branch-row"><div class="bd bd-a"></div><div class="bt"><strong style="color:#f7c97a;">비성인</strong> — 성인 회원만 이용 가능 모달</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기가입자 인증o -->
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-adult">◈</div><div><div class="card-title">기가입자 — 인증 완료</div><div class="card-sub">비플러스 · 플러스 공통</div></div></div>
+        <div class="card-body">
+          <div class="landing-pill" style="background:#1e1228;border-color:#5a3060;"><span class="lp-label" style="color:#f0a8de;">랜딩</span><span style="color:#5a3060">→</span><span class="lp-dest" style="color:#f0a8de;">회차 리스트</span></div>
+          <div class="divider"></div>
+          <div class="v-flow">
+            <div class="step"><div class="sn sn-g">1</div><div class="step-text">'더보기' 또는 '대화하기' 클릭 시<br><strong>로그인 모달</strong><div class="escape">✕ 클릭 시 <span>회차 리스트</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-p">2</div><div class="step-text">로그인 시 챗티켓 지급
+              <div class="fork">
+                <div class="fork-row"><div class="fork-dot fd-purple"></div><div class="fork-text"><span class="ft-purple">플러스</span> — 챗티켓 7개 지급 모달</div></div>
+                <div class="fork-row"><div class="fork-dot fd-blue"></div><div class="fork-text"><span class="ft-blue">비플러스</span> — 챗티켓 2개 지급 모달</div></div>
+              </div>
+            </div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-gray" style="font-size:8px;">3</div>
+              <div class="step-text">성인 여부 분기
+                <div class="branch-block">
+                  <div class="branch-row"><div class="bd bd-g"></div><div class="bt"><strong style="color:#5ee8b0;">성인o</strong> — 더보기 · 대화하기 이용 가능</div></div>
+                  <div class="branch-row"><div class="bd bd-a"></div><div class="bt"><strong style="color:#f7c97a;">성인x</strong> — 성인 회원만 이용 가능 모달</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기가입자 인증x 플러스 -->
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-adult">◈</div><div><div class="card-title">기가입자 — 인증 미완료</div><div class="card-sub">플러스</div></div></div>
+        <div class="card-body">
+          <div class="landing-pill" style="background:#1e1228;border-color:#5a3060;"><span class="lp-label" style="color:#f0a8de;">랜딩</span><span style="color:#5a3060">→</span><span class="lp-dest" style="color:#f0a8de;">회차 리스트</span></div>
+          <div class="divider"></div>
+          <div class="v-flow">
+            <div class="step"><div class="sn sn-g">1</div><div class="step-text">'더보기' 또는 '대화하기' 클릭 시<br><strong>로그인 모달</strong><div class="escape">✕ 클릭 시 <span>회차 리스트</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-p">2</div><div class="step-text">로그인 시<br><strong style="color:#c4beff;">챗티켓 5개 지급 모달</strong></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-g">3</div><div class="step-text">'더보기' · '대화하기' 클릭 시<br><strong>본인인증 모달</strong><div class="escape">이탈 시 <span>회차 리스트</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-gray" style="font-size:8px;">4</div>
+              <div class="step-text">인증 후 성인 여부 분기
+                <div class="branch-block">
+                  <div class="branch-row"><div class="bd bd-g"></div><div class="bt"><strong style="color:#5ee8b0;">성인</strong> — 더보기 · 대화하기 이용 가능</div></div>
+                  <div class="branch-row"><div class="bd bd-a"></div><div class="bt"><strong style="color:#f7c97a;">비성인</strong> — 성인 회원만 이용 가능 모달</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기가입자 인증x 비플러스 -->
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-adult">◈</div><div><div class="card-title">기가입자 — 인증 미완료</div><div class="card-sub">비플러스</div></div></div>
+        <div class="card-body">
+          <div class="landing-pill" style="background:#1e1228;border-color:#5a3060;"><span class="lp-label" style="color:#f0a8de;">랜딩</span><span style="color:#5a3060">→</span><span class="lp-dest" style="color:#f0a8de;">회차 리스트</span></div>
+          <div class="divider"></div>
+          <div class="v-flow">
+            <div class="step"><div class="sn sn-g">1</div><div class="step-text">'더보기' 또는 '대화하기' 클릭 시<br><strong>로그인 모달</strong><div class="escape">✕ 클릭 시 <span>회차 리스트</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-gray">2</div><div class="step-text">로그인 시<br><strong style="color:#888;">챗티켓 지급 없음</strong></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-g">3</div><div class="step-text">'더보기' · '대화하기' 클릭 시<br><strong>본인인증 모달</strong><div class="escape">이탈 시 <span>회차 리스트</span> 복귀</div></div></div>
+            <div class="v-arr">↓</div>
+            <div class="step"><div class="sn sn-gray" style="font-size:8px;">4</div>
+              <div class="step-text">인증 후 성인 여부 분기
+                <div class="branch-block">
+                  <div class="branch-row"><div class="bd bd-g"></div><div class="bt"><strong style="color:#5ee8b0;">성인</strong> — 더보기 · 대화하기 이용 가능</div></div>
+                  <div class="branch-row"><div class="bd bd-a"></div><div class="bt"><strong style="color:#f7c97a;">비성인</strong> — 성인 회원만 이용 가능 모달</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="section">
+    <div class="sec-label">3 — 리마케팅 메시지 플로우 (오픈일 기준)</div>
+    <div class="grid-3">
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-r">◎</div><div><div class="card-title">카카오 알림톡</div></div></div>
+        <div class="card-body">
+          <div class="meta-row"><span class="tag tag-teal">마케팅 수신동의 전체 유저</span><span class="meta-chip">3/26 오후 7시</span></div>
+          <div style="font-size:12px;color:#fff;margin-bottom:6px;">챗티켓 지급 안내 (동일 내용 일괄 발송)</div>
+          <div class="landing-pill"><span class="lp-label">랜딩</span><span style="color:#2a7a50">→</span><span class="lp-dest">노벨챗 홈페이지</span></div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-r">◎</div><div><div class="card-title">이벤트 알림</div></div></div>
+        <div class="card-body">
+          <div class="meta-row"><span class="tag tag-teal">마케팅 수신동의 전체 유저</span><span class="meta-chip">3/25 오후 7시</span></div>
+          <div class="landing-pill"><span class="lp-label">랜딩</span><span style="color:#2a7a50">→</span><span class="lp-dest">노벨챗 메인페이지</span></div>
+          <div class="event-body">
+            노벨챗 오픈! 그녀의 속마음이 궁금하지 않으세요?<br>
+            왕궁에서 살아남기 위해선 철혈 같은 결단이 필요하다. 후원자여, 너의 능력을 보여다오<br><br>
+            …하지만 그녀의 진짜 속마음은? 사실은 당신에게 안기고 싶어 하는, 서툴고 귀여운 소녀?!<br><br>
+            더 이상 독자가 아니다. 당신이 직접 주인공이 되는 순간.<br>
+            클리셰를 비틀고 당신만의 이야기를 만들어 가세요.<br>
+            소설을 읽으며 상상했던 모든 선택. 이제 당신의 '그녀들'에게 직접 실현해보세요.<br><br>
+            오늘은.. 제게 무얼 시키실 건가요?<br>
+            <span class="event-cta">노벨챗 바로 시작하기</span>
+          </div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="card-head"><div class="icon ic-r">◎</div><div><div class="card-title">앱 푸시</div></div></div>
+        <div class="card-body">
+          <div class="meta-row"><span class="tag tag-teal">마케팅 수신동의 전체 유저</span><span class="meta-chip">3/25 오후 7시</span></div>
+          <div class="landing-pill"><span class="lp-label">랜딩</span><span style="color:#2a7a50">→</span><span class="lp-dest">노벨챗 메인페이지</span></div>
+          <div class="push-box">
+            <div class="push-key">제목</div><div class="push-title-val">'나랑 얘기할래?'</div>
+            <div class="push-key" style="margin-top:7px;">내용</div><div class="push-body-val">이제는 당신이 주인공. 노벨챗 오픈!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="section" style="margin-bottom:0">
+    <div class="sec-label">4 — 향후 운영 방향</div>
+    <div class="section-card">
+      <div class="card-head"><div class="icon ic-f">◉</div><div><div class="card-title">전환 전략</div></div></div>
+      <div class="card-body">
+        <div class="future-note">
+          <strong>오픈일</strong> — 리마케팅 메시지 일괄 발송 &nbsp;|&nbsp;
+          <strong>이후</strong> — 유저 세분화 기반으로 <strong style="color:#7fffc0;">캐릭터 랜딩 중심 전략</strong>으로 전환 예정
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
